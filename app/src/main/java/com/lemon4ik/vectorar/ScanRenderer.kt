@@ -111,7 +111,6 @@ class ScanRenderer(private val changed:(Int)->Unit):GLSurfaceView.Renderer {
    }
    synchronized(this){
     if(vertices.size/3>180000)return
-    val base=vertices.size/3
     val map=Array(rows){IntArray(cols){-1}}
     for(y in 0 until rows)for(x in 0 until cols){
      val w=world[y][x]?:continue
