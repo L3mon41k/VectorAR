@@ -64,7 +64,7 @@ class ScanRenderer(private val changed:(Int)->Unit):GLSurfaceView.Renderer {
   GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES,GLES20.GL_TEXTURE_MAG_FILTER,GLES20.GL_LINEAR)
   quadBuffer=direct(quad.size).asFloatBuffer().put(quad).apply{position(0)}
   cameraProgram=program("attribute vec4 p;attribute vec2 t;varying vec2 uv;void main(){gl_Position=p;uv=t;}","#extension GL_OES_EGL_image_external : require\nprecision mediump float;uniform samplerExternalOES image;varying vec2 uv;void main(){gl_FragColor=texture2D(image,uv);}")
-  lineProgram=program("attribute vec3 p;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(p,1.0);gl_PointSize=3.5;}","precision mediump float;void main(){gl_FragColor=vec4(1.0,1.0,1.0,0.58);}")
+  lineProgram=program("attribute vec3 p;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(p,1.0);gl_PointSize=7.0;}","precision mediump float;void main(){gl_FragColor=vec4(1.0,1.0,1.0,0.68);}")
  }
  override fun onSurfaceChanged(g:GL10?,w:Int,h:Int){width=w.coerceAtLeast(1);height=h.coerceAtLeast(1);GLES20.glViewport(0,0,width,height);dirty=true}
  override fun onDrawFrame(g:GL10?){
