@@ -64,7 +64,7 @@ class ScanRenderer(private val changed:(Int)->Unit):GLSurfaceView.Renderer {
   GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES,GLES20.GL_TEXTURE_MAG_FILTER,GLES20.GL_LINEAR)
   quadBuffer=direct(quad.size).asFloatBuffer().put(quad).apply{position(0)}
   cameraProgram=program("attribute vec4 p;attribute vec2 t;varying vec2 uv;void main(){gl_Position=p;uv=t;}","#extension GL_OES_EGL_image_external : require\nprecision mediump float;uniform samplerExternalOES image;varying vec2 uv;void main(){gl_FragColor=texture2D(image,uv);}")
-  lineProgram=program("attribute vec3 p;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(p,1.0);gl_PointSize=2.0;}","precision mediump float;void main(){gl_FragColor=vec4(0.20,0.78,1.0,1.0);}")
+  lineProgram=program("attribute vec3 p;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(p,1.0);gl_PointSize=3.5;}","precision mediump float;void main(){gl_FragColor=vec4(1.0,1.0,1.0,0.58);}")
  }
  override fun onSurfaceChanged(g:GL10?,w:Int,h:Int){width=w.coerceAtLeast(1);height=h.coerceAtLeast(1);GLES20.glViewport(0,0,width,height);dirty=true}
  override fun onDrawFrame(g:GL10?){
@@ -96,15 +96,22 @@ class ScanRenderer(private val changed:(Int)->Unit):GLSurfaceView.Renderer {
   GLES20.glDisableVertexAttribArray(p);GLES20.glDisableVertexAttribArray(t)
  }
  private fun drawMesh(){
-  val data=synchronized(this){if(lineVertices.isEmpty())return;lineVertices.toFloatArray()}
+  val data=synchronized(this){if(vertices.isEmpty())return;vertices.toFloatArray()}
   if(data.size>gpuCapacity){gpuCapacity=data.size;gpuLines=direct(gpuCapacity).asFloatBuffer()}
-  val b=gpuLines?:return;b.clear();b.put(data);b.position(0)
-  GLES20.glEnable(GLES20.GL_DEPTH_TEST);GLES20.glUseProgram(lineProgram)
+  val b=gpuLines?:return
+  b.clear();b.put(data);b.position(0)
+  GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+  GLES20.glEnable(GLES20.GL_BLEND)
+  GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA,GLES20.GL_ONE_MINUS_SRC_ALPHA)
+  GLES20.glUseProgram(lineProgram)
   GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(lineProgram,"mvp"),1,false,vp,0)
-  val p=GLES20.glGetAttribLocation(lineProgram,"p");GLES20.glEnableVertexAttribArray(p)
+  val p=GLES20.glGetAttribLocation(lineProgram,"p")
+  GLES20.glEnableVertexAttribArray(p)
   GLES20.glVertexAttribPointer(p,3,GLES20.GL_FLOAT,false,12,b)
-  GLES20.glLineWidth(1.5f);GLES20.glDrawArrays(GLES20.GL_LINES,0,data.size/3)
-  GLES20.glDisableVertexAttribArray(p);GLES20.glDisable(GLES20.GL_DEPTH_TEST)
+  GLES20.glDrawArrays(GLES20.GL_POINTS,0,data.size/3)
+  GLES20.glDisableVertexAttribArray(p)
+  GLES20.glDisable(GLES20.GL_BLEND)
+  GLES20.glDisable(GLES20.GL_DEPTH_TEST)
  }
  private fun capture(frame:Frame){
   val image=try{frame.acquireDepthImage16Bits()}catch(_:Exception){return}
