@@ -59,12 +59,9 @@ class ScanRenderer(private val changed: (Int) -> Unit) : GLSurfaceView.Renderer 
             outputUv.position(0)
             frame.transformDisplayUvCoords(inputUv, outputUv)
             outputUv.position(0)
-            buffer.position(0)
             for (i in 0 until 4) {
-                buffer.put(uvCoords[i * 2])
-                buffer.put(uvCoords[i * 2 + 1])
-                buffer.put(outputUv.get(i * 2))
-                buffer.put(outputUv.get(i * 2 + 1))
+                buffer.put(i * 4 + 2, outputUv.get(i * 2))
+                buffer.put(i * 4 + 3, outputUv.get(i * 2 + 1))
             }
             buffer.position(0)
             drawCamera()
