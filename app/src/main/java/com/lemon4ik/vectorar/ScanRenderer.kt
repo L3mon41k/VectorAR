@@ -3,6 +3,7 @@ import android.opengl.GLES11Ext
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
+import com.google.ar.core.Coordinates2d
 import com.google.ar.core.Session
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -17,6 +18,7 @@ class ScanRenderer(private val changed:(Int)->Unit):GLSurfaceView.Renderer {
  @Volatile var mode="room"
  @Volatile private var rotation=android.view.Surface.ROTATION_0
  @Volatile private var dirty=true
+ private var uvReady=false
  fun updateDisplayRotation(value:Int){rotation=value;dirty=true}
  private val points=CopyOnWriteArrayList<Float>()
  fun snapshot()=points.toFloatArray()
@@ -53,11 +55,15 @@ class ScanRenderer(private val changed:(Int)->Unit):GLSurfaceView.Renderer {
   val s=session?:return
   try{
    s.setCameraTextureNames(intArrayOf(texture))
-   if(dirty){s.setDisplayGeometry(rotation,width,height);dirty=false}
+   if(dirty){s.setDisplayGeometry(rotation,width,height);dirty=false;uvReady=false}
    val frame=s.update()
-   inUv.position(0);inUv.put(uv).position(0);outUv.position(0)
-   frame.transformDisplayUvCoords(inUv,outUv);outUv.position(0)
-   for(i in 0..3){quadBuffer.put(i*4+2,outUv.get(i*2));quadBuffer.put(i*4+3,outUv.get(i*2+1))}
+   if(frame.hasDisplayGeometryChanged() || !uvReady){
+    inUv.position(0);inUv.put(uv).position(0);outUv.position(0)
+    frame.transformCoordinates2d(Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES,inUv,Coordinates2d.TEXTURE_NORMALIZED,outUv)
+    outUv.position(0)
+    for(i in 0..3){quadBuffer.put(i*4+2,outUv.get(i*2));quadBuffer.put(i*4+3,outUv.get(i*2+1))}
+    uvReady=true
+   }
    drawCamera()
    frame.camera.getViewMatrix(view,0);frame.camera.getProjectionMatrix(proj,0,0.1f,100f)
    Matrix.multiplyMM(vp,0,proj,0,view,0);drawPoints()
