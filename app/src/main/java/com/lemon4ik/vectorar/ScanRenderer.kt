@@ -16,6 +16,7 @@ class ScanRenderer(private val changed: (Int) -> Unit) : GLSurfaceView.Renderer 
     @Volatile var session: Session? = null
     @Volatile var scanning = false
     @Volatile var mode = "room"
+    @Volatile var displayRotation = android.view.Surface.ROTATION_0
     private val points = CopyOnWriteArrayList<Float>()
     fun snapshot() = points.toFloatArray()
     private var texture = -1
@@ -25,6 +26,9 @@ class ScanRenderer(private val changed: (Int) -> Unit) : GLSurfaceView.Renderer 
     private var height = 1
     private val vertices = floatArrayOf(-1f,-1f,0f,1f, 1f,-1f,1f,1f, -1f,1f,0f,0f, 1f,1f,1f,0f)
     private lateinit var buffer: java.nio.FloatBuffer
+    private val inputUv = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+    private val outputUv = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+    private val uvCoords = floatArrayOf(0f,1f, 1f,1f, 0f,0f, 1f,0f)
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0f,0f,0f,1f)
@@ -41,6 +45,7 @@ class ScanRenderer(private val changed: (Int) -> Unit) : GLSurfaceView.Renderer 
     override fun onSurfaceChanged(gl: GL10?, w: Int, h: Int) {
         width = w.coerceAtLeast(1); height = h.coerceAtLeast(1)
         GLES20.glViewport(0,0,width,height)
+        session?.setDisplayGeometry(displayRotation, width, height)
     }
 
     override fun onDrawFrame(gl: GL10?) {
@@ -48,7 +53,20 @@ class ScanRenderer(private val changed: (Int) -> Unit) : GLSurfaceView.Renderer 
         val s = session ?: return
         try {
             s.setCameraTextureNames(intArrayOf(texture))
+            s.setDisplayGeometry(displayRotation, width, height)
             val frame = s.update()
+            inputUv.position(0); inputUv.put(uvCoords).position(0)
+            outputUv.position(0)
+            frame.transformDisplayUvCoords(inputUv, outputUv)
+            outputUv.position(0)
+            buffer.position(0)
+            for (i in 0 until 4) {
+                buffer.put(uvCoords[i * 2])
+                buffer.put(uvCoords[i * 2 + 1])
+                buffer.put(outputUv.get(i * 2))
+                buffer.put(outputUv.get(i * 2 + 1))
+            }
+            buffer.position(0)
             drawCamera()
             if (scanning && frameNo++ % 4 == 0) capture(frame)
         } catch (_: Exception) { }
