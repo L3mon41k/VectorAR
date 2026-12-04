@@ -63,8 +63,10 @@ class MainActivity:Activity(){
   when(ArCoreApk.getInstance().requestInstall(this,!installing)){ArCoreApk.InstallStatus.INSTALL_REQUESTED->{installing=true;return};ArCoreApk.InstallStatus.INSTALLED->Unit}
   val s=Session(this)
   try{
-   val filter=CameraConfigFilter(this).apply{setTargetFps(EnumSet.of(CameraConfig.TargetFps.TARGET_FPS_60))}
-   val best=s.getSupportedCameraConfigs(filter).maxByOrNull{it.imageSize.width*it.imageSize.height}
+   val filter=CameraConfigFilter(s).apply{setTargetFps(EnumSet.of(CameraConfig.TargetFps.TARGET_FPS_60))}
+   val fast=s.getSupportedCameraConfigs(filter)
+   val configs=if(fast.isNotEmpty())fast else s.getSupportedCameraConfigs(CameraConfigFilter(s))
+   val best=configs.maxByOrNull{it.imageSize.width*it.imageSize.height}
    if(best!=null)s.cameraConfig=best
   }catch(_:Exception){}
   val config=Config(s);config.depthMode=if(s.isDepthModeSupported(Config.DepthMode.AUTOMATIC))Config.DepthMode.AUTOMATIC else Config.DepthMode.DISABLED
