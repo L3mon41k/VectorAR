@@ -16,7 +16,9 @@ class ScanRenderer(private val changed: (Int) -> Unit) : GLSurfaceView.Renderer 
     @Volatile var session: Session? = null
     @Volatile var scanning = false
     @Volatile var mode = "room"
-    @Volatile var displayRotation = android.view.Surface.ROTATION_0
+    @Volatile private var displayRotation = android.view.Surface.ROTATION_0
+    @Volatile private var geometryDirty = true
+    fun updateDisplayRotation(rotation: Int) { displayRotation = rotation; geometryDirty = true }
     private val points = CopyOnWriteArrayList<Float>()
     fun snapshot() = points.toFloatArray()
     private var texture = -1
@@ -45,7 +47,7 @@ class ScanRenderer(private val changed: (Int) -> Unit) : GLSurfaceView.Renderer 
     override fun onSurfaceChanged(gl: GL10?, w: Int, h: Int) {
         width = w.coerceAtLeast(1); height = h.coerceAtLeast(1)
         GLES20.glViewport(0,0,width,height)
-        session?.setDisplayGeometry(displayRotation, width, height)
+        geometryDirty = true
     }
 
     override fun onDrawFrame(gl: GL10?) {
@@ -53,7 +55,10 @@ class ScanRenderer(private val changed: (Int) -> Unit) : GLSurfaceView.Renderer 
         val s = session ?: return
         try {
             s.setCameraTextureNames(intArrayOf(texture))
-            s.setDisplayGeometry(displayRotation, width, height)
+            if (geometryDirty) {
+                s.setDisplayGeometry(displayRotation, width, height)
+                geometryDirty = false
+            }
             val frame = s.update()
             inputUv.position(0); inputUv.put(uvCoords).position(0)
             outputUv.position(0)
