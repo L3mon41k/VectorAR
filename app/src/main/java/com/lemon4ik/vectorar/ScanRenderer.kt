@@ -114,7 +114,7 @@ class ScanRenderer(private val changed:(Int)->Unit):GLSurfaceView.Renderer {
     val map=Array(rows){IntArray(cols){-1}}
     for(y in 0 until rows)for(x in 0 until cols){
      val w=world[y][x]?:continue
-     map[y][x]=base+y*cols+x
+     map[y][x]=vertices.size/3
      vertices.add(w[0]);vertices.add(w[1]);vertices.add(w[2])
     }
     fun addTri(a:Int,b:Int,c:Int){if(a<0||b<0||c<0)return;triangles.add(a);triangles.add(b);triangles.add(c)
