@@ -100,7 +100,7 @@ private class ModeSelector(context:android.content.Context,val changed:(String)-
  private val p=Paint(3);private var mode="room";private val room=android.graphics.RectF();private val obj=android.graphics.RectF()
  init{isClickable=true}
  fun setMode(v:String){mode=v;invalidate()}
- override fun onDraw(c:Canvas){super.onDraw(c);val w=width.toFloat();val h=height.toFloat();p.style=Paint.Style.FILL;p.color=0xB91A1A1D.toInt();c.drawRoundRect(0f,0f,w,h,h/2,p)
+ override fun onDraw(c:Canvas){super.onDraw(c);val w=width.toFloat();val h=height.toFloat();p.style=Paint.Style.FILL;p.color=0xB91A1A1D.toInt();c.drawRoundRect(0f,0f,w,h,h/2,h/2,p)
   val half=w/2;val active=if(mode=="room")android.graphics.RectF(3f,3f,half-2,h-3)else android.graphics.RectF(half+2,3f,w-3,h-3)
   p.color=0xFF3B4148.toInt();c.drawRoundRect(active,h/2,h/2,p)
   drawRoom(c,half*.45f,h/2);drawObject(c,half+half*.45f,h/2)
