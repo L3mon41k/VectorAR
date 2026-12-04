@@ -147,8 +147,16 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (::gl.isInitialized) gl.onResume()
+        if (::gl.isInitialized) {
+            scan.updateDisplayRotation(windowManager.defaultDisplay.rotation)
+            gl.onResume()
+        }
         try { session?.resume() } catch (_: Exception) { info.text = "Camera unavailable" }
+    }
+    @Suppress("DEPRECATION")
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::scan.isInitialized) scan.updateDisplayRotation(windowManager.defaultDisplay.rotation)
     }
     override fun onPause() {
         session?.pause()
