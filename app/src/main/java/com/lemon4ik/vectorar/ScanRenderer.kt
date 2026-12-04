@@ -26,11 +26,11 @@ class ScanRenderer(private val changed:(Int)->Unit):GLSurfaceView.Renderer {
  private var width=1
  private var height=1
  private var frameNo=0
- private val quad=floatArrayOf(-1f,-1f,0f,1f,1f,-1f,1f,1f,-1f,1f,0f,0f,1f,1f,1f,0f)
+ private val quad=floatArrayOf(-1f,-1f,0f,0f,1f,-1f,1f,0f,-1f,1f,0f,1f,1f,1f,1f,1f)
  private lateinit var quadBuffer:FloatBuffer
  private val inUv=direct(8).asFloatBuffer()
  private val outUv=direct(8).asFloatBuffer()
- private val uv=floatArrayOf(0f,1f,1f,1f,0f,0f,1f,0f)
+ private val uv=floatArrayOf(0f,0f,1f,0f,0f,1f,1f,1f)
  private val view=FloatArray(16); private val proj=FloatArray(16); private val vp=FloatArray(16)
  private var pointData:FloatBuffer?=null
  private var pointCapacity=0
