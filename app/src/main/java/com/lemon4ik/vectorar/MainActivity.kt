@@ -97,20 +97,69 @@ private class CaptureButton(context:android.content.Context,val action:()->Unit)
 }
 
 private class ModeSelector(context:android.content.Context,val changed:(String)->Unit):View(context){
- private val p=Paint(3);private var mode="room";private val room=android.graphics.RectF();private val obj=android.graphics.RectF()
- init{isClickable=true}
- fun setMode(v:String){mode=v;invalidate()}
- override fun onDraw(c:Canvas){super.onDraw(c);val w=width.toFloat();val h=height.toFloat();p.style=Paint.Style.FILL;p.color=0xB91A1A1D.toInt();c.drawRoundRect(0f,0f,w,h,h/2,h/2,p)
-  val half=w/2;val active=if(mode=="room")android.graphics.RectF(3f,3f,half-2,h-3)else android.graphics.RectF(half+2,3f,w-3,h-3)
-  p.color=0xFF3B4148.toInt();c.drawRoundRect(active,h/2,h/2,p)
-  drawRoom(c,half*.45f,h/2);drawObject(c,half+half*.45f,h/2)
-  p.color=Color.WHITE;p.textSize=dp(11).toFloat();p.typeface=android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL);p.textAlign=Paint.Align.CENTER
-  c.drawText("ROOM",half*.95f,h*.58f,p);c.drawText("OBJECT",half+half*.95f,h*.58f,p)
+ private val p=Paint(Paint.ANTI_ALIAS_FLAG)
+ private var mode="room"
+ private var indicatorX=dp(3f)
+ private var animator:android.animation.ValueAnimator?=null
+ private val halfWidth get()=width/2f
+ init{
+  isClickable=true
+  contentDescription="Select scan mode"
  }
- private fun drawRoom(c:Canvas,x:Float,y:Float){p.color=Color.WHITE;p.style=Paint.Style.STROKE;p.strokeWidth=dp(1.7f);c.drawRect(x-dp(8),y-dp(7),x+dp(8),y+dp(7),p);c.drawLine(x-dp(8),y-dp(2),x+dp(8),y-dp(2),p)}
- private fun drawObject(c:Canvas,x:Float,y:Float){p.color=Color.WHITE;p.style=Paint.Style.STROKE;p.strokeWidth=dp(1.7f);c.drawRoundRect(x-dp(6),y-dp(8),x+dp(6),y+dp(8),dp(2).toFloat(),dp(2).toFloat(),p)}
- override fun onTouchEvent(e:MotionEvent):Boolean{if(e.action==MotionEvent.ACTION_UP){changed(if(e.x<width/2f)"room" else "object");performClick();return true};return true}
+ fun setMode(v:String,animate:Boolean=true){
+  if(v!="room"&&v!="object")return
+  if(mode==v&&animator==null)return
+  mode=v
+  val target=if(v=="room")dp(3f)else halfWidth+dp(1f)
+  animator?.cancel()
+  if(animate&&width>0){
+   animator=android.animation.ValueAnimator.ofFloat(indicatorX,target).apply{
+    duration=220
+    interpolator=android.view.animation.DecelerateInterpolator()
+    addUpdateListener{indicatorX=it.animatedValue as Float;invalidate()}
+    start()
+   }
+  }else{indicatorX=target;invalidate()}
+  invalidate()
+ }
+ override fun onSizeChanged(w:Int,h:Int,oldw:Int,oldh:Int){super.onSizeChanged(w,h,oldw,oldh);indicatorX=if(mode=="room")dp(3f)else w/2f+dp(1f)}
+ override fun onDraw(c:Canvas){
+  super.onDraw(c)
+  val w=width.toFloat();val h=height.toFloat();val half=w/2f
+  p.style=Paint.Style.FILL;p.color=0xB91A1A1D.toInt()
+  c.drawRoundRect(0f,0f,w,h,h/2f,h/2f,p)
+  p.color=0xFF3B4148.toInt()
+  c.drawRoundRect(indicatorX,dp(3f),indicatorX+half-dp(4f),h-dp(3f),h/2f,h/2f,p)
+  val iconY=h/2f
+  drawRoom(c,dp(25f),iconY)
+  drawObject(c,half+dp(25f),iconY)
+  p.color=Color.WHITE;p.style=Paint.Style.FILL
+  p.textSize=dp(11f);p.typeface=android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL)
+  p.textAlign=Paint.Align.CENTER
+  c.drawText("ROOM",dp(72f),h/2f-p.ascent()/2f-p.descent()/2f,p)
+  c.drawText("OBJECT",half+dp(72f),h/2f-p.ascent()/2f-p.descent()/2f,p)
+ }
+ private fun drawRoom(c:Canvas,x:Float,y:Float){
+  p.color=Color.WHITE;p.style=Paint.Style.STROKE;p.strokeWidth=dp(1.7f)
+  c.drawRect(x-dp(7f),y-dp(6f),x+dp(7f),y+dp(6f),p)
+  c.drawLine(x-dp(7f),y-dp(1.5f),x+dp(7f),y-dp(1.5f),p)
+ }
+ private fun drawObject(c:Canvas,x:Float,y:Float){
+  p.color=Color.WHITE;p.style=Paint.Style.STROKE;p.strokeWidth=dp(1.7f)
+  c.drawRoundRect(x-dp(5.5f),y-dp(7f),x+dp(5.5f),y+dp(7f),dp(2f),dp(2f),p)
+ }
+ override fun onTouchEvent(e:MotionEvent):Boolean{
+  when(e.action){
+   MotionEvent.ACTION_DOWN->return true
+   MotionEvent.ACTION_UP->{
+    val next=if(e.x<halfWidth)"room" else "object"
+    if(next!=mode){setMode(next);changed(next)}
+    performClick();return true
+   }
+   MotionEvent.ACTION_CANCEL->return true
+  }
+  return true
+ }
  override fun performClick():Boolean{super.performClick();return true}
- private fun dp(v:Int)=v*resources.displayMetrics.density
  private fun dp(v:Float)=v*resources.displayMetrics.density
 }
